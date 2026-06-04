@@ -1,0 +1,6 @@
+.env
+node_modules/
+
+backend/public/*.mp4
+backend/public/*.mkv
+uploads/
