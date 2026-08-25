@@ -98,7 +98,10 @@ export const sendOtp = async (req,res) => {
         return res.status(201).send({message:"Otp sent successfully"});
     }
     catch(error){
-        return res.status(400).json({message:`Send Otp error: ${error}`});
+                console.error("Send OTP email failed:", error?.message || error);
+                return res.status(503).json({
+                    message: "OTP email service is not configured correctly. Please update the Gmail app password in backend/.env.",
+                });
 
     }
 

@@ -1,4 +1,4 @@
-import mongoose, { Mongoose } from 'mongoose'
+import mongoose from 'mongoose'
  
 const userSchema=new mongoose.Schema({
     name:{
@@ -32,7 +32,7 @@ const userSchema=new mongoose.Schema({
     },
     enorlledCourses:[{
          type: mongoose.Schema.Types.ObjectId,
-        ref:"Courses"
+        ref:"Course"
 
     }],
     resetOtp: {

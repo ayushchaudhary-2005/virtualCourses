@@ -3,11 +3,17 @@ import uploadOnCloudinary from "../config/cloudinary.js";
 
 export const getCurrentUser = async (req,res) => {
     try{
-        let user = await User.findById(req.userId).select("-password").populate("enrolledCourses");
+        let user = await User.findById(req.userId).select("-password").populate("enorlledCourses");
         if(!user){
             return res.status(404).json({message:"User not found"});
         }
-        return res.status(201).json(user);
+
+        const userData = user.toObject();
+        userData.enrolledCourses = Array.isArray(userData.enorlledCourses)
+          ? userData.enorlledCourses
+          : [];
+
+        return res.status(200).json(userData);
     }
     catch(error){
         return res.status(401).json({message:`GetCurrent user error:${error}`})

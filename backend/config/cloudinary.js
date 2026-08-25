@@ -41,18 +41,18 @@ const uploadLargeVideo = (filePath, uploadOptions) =>
   new Promise((resolve, reject) => {
     cloudinary.uploader.upload_large(
       filePath,
-      (result) => {
-        if (result?.error) {
-          reject(result.error);
+      {
+        ...uploadOptions,
+        chunk_size: 6000000,
+      },
+      (error, result) => {
+        if (error) {
+          reject(error);
           return;
         }
 
         resolve(result);
       },
-      {
-        ...uploadOptions,
-        chunk_size: 6000000,
-      }
     );
   });
 
@@ -88,6 +88,7 @@ const uploadOnCloudinary = async (file, options = {}) => {
     removeLocalFile(filePath);
     return uploadResult.secure_url;
   } catch (error) {
+    removeLocalFile(filePath);
     console.warn(
       `Cloudinary upload failed: ${error?.error?.message || error?.message || "Unknown error"}`
     );

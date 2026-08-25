@@ -2,6 +2,7 @@ import Course from "../models/course.js";
 import uploadOnCloudinary from "../config/cloudinary.js";
 import Lecture from "../models/lecture.js";
 import User from "../models/users.js";
+import fs from "fs";
 
 export const createCourse = async (req, res) => {
   try {
@@ -42,7 +43,15 @@ export const getPublishedCourses = async (req, res) => {
   try {
     const publishedCourses = await Course.find({ isPublished: true })
       .populate("creator", "name photoURL email description role")
-      .populate("lectures");
+      .populate("lectures")
+      .populate({
+        path: "reviews",
+        options: { sort: { createdAt: -1 } },
+        populate: {
+          path: "user",
+          select: "name photoURL role",
+        },
+      });
 
     return res.status(200).json(publishedCourses);
   } catch (error) {
@@ -58,7 +67,15 @@ export const getPublishedCourseById = async (req, res) => {
 
     const course = await Course.findOne({ _id: courseId, isPublished: true })
       .populate("creator", "name photoURL email description role")
-      .populate("lectures");
+      .populate("lectures")
+      .populate({
+        path: "reviews",
+        options: { sort: { createdAt: -1 } },
+        populate: {
+          path: "user",
+          select: "name photoURL role",
+        },
+      });
 
     if (!course) {
       return res.status(404).json({ message: "Published course not found" });
@@ -252,6 +269,15 @@ export const editLecture = async (req, res) => {
     }
 
     if (req.file) {
+      const maxVideoSize = 100 * 1024 * 1024;
+
+      if (req.file.size > maxVideoSize) {
+        fs.unlink(req.file.path, () => {});
+        return res.status(413).json({
+          message: "Video must be 100 MB or smaller. Please compress the video and try again.",
+        });
+      }
+
       const uploadedVideoUrl = await uploadOnCloudinary(req.file, {
         resourceType: "video",
         folder: "virtual-courses/lectures",
@@ -335,4 +361,3 @@ export const getCreatorById = async (req, res) => {
       .json({ message: `Failed to get Creator ${error}` });
   }
 };
-

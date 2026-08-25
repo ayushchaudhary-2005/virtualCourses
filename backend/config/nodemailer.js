@@ -2,6 +2,8 @@ import nodemailer from "nodemailer"
 import dotenv from "dotenv"
 dotenv.config()
 
+const emailPassword = process.env.USER_PASSWORD?.replace(/\s+/g, "");
+
 // Create a transporter using SMTP
 const transporter = nodemailer.createTransport({
   service:"Gmail",
@@ -9,7 +11,7 @@ const transporter = nodemailer.createTransport({
   secure: true, // use STARTTLS (upgrade connection to TLS after connecting)
   auth: {
     user: process.env.USER_EMAIL,
-    pass: process.env.USER_PASSWORD,
+    pass: emailPassword,
   },
 });
   
