@@ -3,10 +3,10 @@ import Nav from "../components/Nav.jsx";
 import Logos from "../components/Logos.jsx";
 import ExploreCourses from "../components/ExploreCourses.jsx";
 import CardPage from "../components/CardPage.jsx";
+import About from "../components/About.jsx";
+import Footer from "../components/Footer.jsx";
 import home from "../assets/home1.jpg";
 import { SiViaplay } from "react-icons/si";
-import ai from "../assets/ai.png";
-import ai1 from "../assets/searchAi.png";
 import { useNavigate } from "react-router-dom";
 
 function Home() {
@@ -41,16 +41,10 @@ function Home() {
               <div className="mt-7 flex w-full max-w-[18rem] flex-col items-center justify-center gap-3 sm:mt-8 sm:max-w-none sm:flex-row sm:gap-4">
                 <button
                   onClick={() => navigate("/all-courses")}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/80 px-5 py-3 text-sm font-medium text-white transition hover:scale-105 hover:bg-white/10 sm:w-auto sm:max-w-xs sm:px-6 sm:text-base"
+                  className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/80 px-6 py-3.5 text-base font-medium text-white transition hover:scale-105 hover:bg-white/10 sm:w-auto sm:max-w-xs sm:px-8 sm:py-4 sm:text-lg"
                 >
                   View All Courses
-                  <SiViaplay className="h-6 w-6 fill-white sm:h-7 sm:w-7" />
-                </button>
-
-                <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-medium text-black transition hover:scale-105 hover:bg-white/90 sm:w-auto sm:max-w-xs sm:px-6 sm:text-base">
-                  Search With AI
-                  <img src={ai} className="hidden h-7 w-7 rounded-full md:block" alt="AI search icon" />
-                  <img src={ai1} className="h-8 w-8 rounded-full md:hidden" alt="AI search icon" />
+                  <SiViaplay className="h-7 w-7 fill-white sm:h-8 sm:w-8" />
                 </button>
               </div>
             </div>
@@ -64,6 +58,8 @@ function Home() {
 
       <ExploreCourses />
       <CardPage />
+      <About/>
+      <Footer/>
     </div>
   );
 }
