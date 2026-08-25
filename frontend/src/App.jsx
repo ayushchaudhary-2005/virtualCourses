@@ -3,7 +3,7 @@ import Home from "./Pages/Home"
 import {Routes,Route} from "react-router-dom";
 import Login from "./Pages/login";
 import SignUp from "./Pages/signUp"; 
-export const serverURL="http://localhost:8000"
+export const serverURL="https://virtualcoursesbackend.onrender.com"
 import { ToastContainer } from 'react-toastify';
 import useCurrentUser from "./customHooks/getCurrentUser";
 import Profile from "./Pages/Profile";
