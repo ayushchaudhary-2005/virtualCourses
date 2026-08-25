@@ -1,12 +1,13 @@
 import axios from "axios";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { FaCheckSquare, FaLock, FaPlay, FaStar } from "react-icons/fa";
+import { FaCheckSquare, FaLock, FaPlay, FaRegStar, FaStar } from "react-icons/fa";
 import { FaArrowLeftLong } from "react-icons/fa6";
 import { useNavigate, useParams } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { serverURL } from "../App";
 import { getMediaUrl } from "../utils/media";
 import { toast } from "react-toastify";
+import { bumpCourseRefresh } from "../redux/courseSlice";
 
 const currencyFormatter = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -16,6 +17,7 @@ const currencyFormatter = new Intl.NumberFormat("en-IN", {
 
 function ViewCourse() {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const { courseId } = useParams();
   const { courseData } = useSelector((state) => state.course);
   const [course, setCourse] = useState(null);
@@ -26,6 +28,8 @@ function ViewCourse() {
   const videoRef = useRef(null);
   const {userData} = useSelector(state=>state.user);
   const [isEnrolled,setIsEnrolled] = useState(false);
+  const [reviewForm, setReviewForm] = useState({ rating: 0, comment: "" });
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const enrolledCourses = userData?.enrolledCourses || userData?.enorlledCourses || [];
 
   const matchedCourse = Array.isArray(courseData)
@@ -146,12 +150,33 @@ function ViewCourse() {
     course?.subTitle?.trim() || "Start learning with this course today.";
   const thumbnailUrl = getMediaUrl(course?.thumbNail, course?.updatedAt);
   const creator = course?.creator || null;
+  const isCreator = String(creator?._id) === String(userData?._id);
   const creatorImageUrl = getMediaUrl(creator?.photoURL);
   const creatorInitial = creator?.name?.trim()?.charAt(0)?.toUpperCase() || "E";
   const lectures = useMemo(
     () => (Array.isArray(course?.lectures) ? course.lectures : []),
     [course?.lectures]
   );
+  const reviews = useMemo(
+    () => (Array.isArray(course?.reviews) ? course.reviews : []),
+    [course?.reviews]
+  );
+  const averageRating = useMemo(() => {
+    if (reviews.length === 0) {
+      return 0;
+    }
+
+    const total = reviews.reduce((sum, review) => sum + (Number(review?.rating) || 0), 0);
+    return total / reviews.length;
+  }, [reviews]);
+  const hasUserReviewed = useMemo(
+    () =>
+      reviews.some(
+        (review) => String(review?.user?._id || review?.user) === String(userData?._id)
+      ),
+    [reviews, userData?._id]
+  );
+  const canSubmitReview = Boolean(userData?._id) && !isCreator && (isEnrolled || isFree);
   const otherPublishedCourses = useMemo(() => {
     if (!Array.isArray(courseData) || !creator?._id) {
       return [];
@@ -232,6 +257,53 @@ function ViewCourse() {
     });
   };
 
+  const handleReviewSubmit = async () => {
+    if (!reviewForm.rating) {
+      toast.error("Please select a rating first");
+      return;
+    }
+
+    if (hasUserReviewed) {
+      toast.error("You have already reviewed this course");
+      return;
+    }
+
+    if (!canSubmitReview) {
+      toast.error("You are not allowed to review this course yet");
+      return;
+    }
+
+    try {
+      setIsSubmittingReview(true);
+
+      const result = await axios.post(
+        `${serverURL}/api/review/createreview`,
+        {
+          courseId,
+          rating: reviewForm.rating,
+          comment: reviewForm.comment.trim(),
+        },
+        { withCredentials: true }
+      );
+
+      setCourse((prevCourse) =>
+        prevCourse
+          ? {
+              ...prevCourse,
+              reviews: [result.data, ...(Array.isArray(prevCourse.reviews) ? prevCourse.reviews : [])],
+            }
+          : prevCourse
+      );
+      setReviewForm({ rating: 0, comment: "" });
+      dispatch(bumpCourseRefresh());
+      toast.success("Review added successfully");
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Failed to add review");
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#f6f6f6] px-4 py-8 sm:px-6 lg:px-8">
@@ -294,8 +366,10 @@ function ViewCourse() {
 
             <div className="mt-4 flex items-center gap-2 text-lg font-semibold text-[#d4a200]">
               <FaStar />
-              <span>5</span>
-              <span className="text-base font-medium text-black/45">(1,200 Reviews)</span>
+              <span>{reviews.length === 0 ? "New" : averageRating.toFixed(1)}</span>
+              <span className="text-base font-medium text-black/45">
+                ({reviews.length} Review{reviews.length === 1 ? "" : "s"})
+              </span>
             </div>
 
             <div className="mt-4 flex items-end gap-3">
@@ -436,6 +510,174 @@ function ViewCourse() {
             </div>
           </section>
         </div>
+
+        <section className="mt-10 rounded-[1.7rem] border border-black/10 bg-white p-6 shadow-[0_14px_34px_rgba(15,23,42,0.06)]">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="text-2xl font-bold text-black">Student Reviews</h2>
+              <p className="mt-2 text-base text-black/55">
+                {reviews.length === 0
+                  ? "Be the first learner to share feedback."
+                  : `${averageRating.toFixed(1)} average rating from ${reviews.length} review${
+                      reviews.length === 1 ? "" : "s"
+                    }.`}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-1 text-xl text-[#d4a200]">
+              {Array.from({ length: 5 }, (_, index) =>
+                index < Math.round(averageRating) ? (
+                  <FaStar key={index} />
+                ) : (
+                  <FaRegStar key={index} />
+                )
+              )}
+            </div>
+          </div>
+
+          <div className="mt-6 rounded-[1.4rem] bg-[#f8fafc] p-5">
+            <h3 className="text-xl font-bold text-black">Add Your Review</h3>
+
+            <div className="mt-4 flex items-center gap-2 text-2xl">
+              {Array.from({ length: 5 }, (_, index) => {
+                const starValue = index + 1;
+                const isActive = starValue <= reviewForm.rating;
+
+                return (
+                  <button
+                    key={starValue}
+                    type="button"
+                    disabled={hasUserReviewed || !canSubmitReview}
+                    onClick={() =>
+                      setReviewForm((prev) => ({
+                        ...prev,
+                        rating: starValue,
+                      }))
+                    }
+                    className={`transition ${
+                      hasUserReviewed || !canSubmitReview
+                        ? "cursor-not-allowed"
+                        : "hover:scale-110"
+                    } ${isActive ? "text-[#f59e0b]" : "text-black/20"}`}
+                    aria-label={`Rate ${starValue} star${starValue === 1 ? "" : "s"}`}
+                  >
+                    <FaStar />
+                  </button>
+                );
+              })}
+            </div>
+
+            <textarea
+              value={reviewForm.comment}
+              onChange={(event) =>
+                setReviewForm((prev) => ({
+                  ...prev,
+                  comment: event.target.value,
+                }))
+              }
+              disabled={hasUserReviewed || !canSubmitReview || isSubmittingReview}
+              rows={4}
+              placeholder="Write your honest review here..."
+              className="mt-4 w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-base text-black outline-none transition placeholder:text-black/35 focus:border-black/25"
+            />
+
+            {hasUserReviewed ? (
+              <p className="mt-3 text-sm font-medium text-green-600">
+                You have already added a review for this course.
+              </p>
+            ) : isCreator ? (
+              <p className="mt-3 text-sm font-medium text-black/55">
+                You cannot review your own course.
+              </p>
+            ) : !canSubmitReview ? (
+              <p className="mt-3 text-sm font-medium text-black/55">
+                Enroll in this course first, then you can add a review.
+              </p>
+            ) : null}
+
+            <button
+              type="button"
+              disabled={hasUserReviewed || !canSubmitReview || isSubmittingReview}
+              onClick={handleReviewSubmit}
+              className={`mt-5 rounded-xl px-6 py-3 text-sm font-semibold text-white transition ${
+                hasUserReviewed || !canSubmitReview || isSubmittingReview
+                  ? "cursor-not-allowed bg-black/30"
+                  : "bg-black hover:bg-black/85"
+              }`}
+            >
+              {isSubmittingReview ? "Submitting..." : "Submit Review"}
+            </button>
+          </div>
+
+          <div className="mt-6 space-y-4">
+            {reviews.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-black/10 px-4 py-6 text-sm text-black/50">
+                No reviews added yet.
+              </div>
+            ) : (
+              reviews.map((review) => {
+                const reviewUser = review?.user || null;
+                const reviewUserImage = getMediaUrl(reviewUser?.photoURL);
+                const reviewUserInitial =
+                  reviewUser?.name?.trim()?.charAt(0)?.toUpperCase() || "U";
+
+                return (
+                  <article
+                    key={review?._id}
+                    className="rounded-[1.4rem] border border-black/10 bg-white p-5"
+                  >
+                    <div className="flex items-start gap-4">
+                      {reviewUserImage ? (
+                        <img
+                          src={reviewUserImage}
+                          alt={reviewUser?.name || "User"}
+                          className="h-12 w-12 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black text-base font-bold text-white">
+                          {reviewUserInitial}
+                        </div>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                          <div>
+                            <p className="text-lg font-bold text-black">
+                              {reviewUser?.name || "Student"}
+                            </p>
+                            <p className="text-sm text-black/45">
+                              {new Date(
+                                review?.createdAt || review?.reviewedAt || Date.now()
+                              ).toLocaleDateString("en-IN", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-1 text-sm text-[#f59e0b]">
+                            {Array.from({ length: 5 }, (_, index) =>
+                              index < Number(review?.rating || 0) ? (
+                                <FaStar key={index} />
+                              ) : (
+                                <FaRegStar key={index} />
+                              )
+                            )}
+                          </div>
+                        </div>
+
+                        <p className="mt-3 text-base leading-7 text-black/65">
+                          {review?.comment?.trim() || "No written comment provided."}
+                        </p>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+        </section>
 
         <section className="mt-10 rounded-[1.7rem] border border-black/10 bg-white p-6 shadow-[0_14px_34px_rgba(15,23,42,0.06)]">
           <h2 className="text-2xl font-bold text-black">Educator</h2>

@@ -10,6 +10,7 @@ import { setUserData } from "../redux/userSlice";
 import { signInWithPopup } from "firebase/auth";
 import { auth,provider } from "../../utils/firebase";
 import logo from "../assets/logo.jpg";
+import { FaArrowLeftLong } from "react-icons/fa6";
 
 function Login() {
   const [show, setShow] = useState(false);
@@ -67,6 +68,14 @@ function Login() {
 
         {/* LEFT SIDE */}
         <div className="w-full md:w-1/2 bg-white p-6 sm:p-8">
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="mb-6 flex h-11 w-11 items-center justify-center rounded-full text-xl text-black transition hover:bg-black/5"
+            aria-label="Go to home page"
+          >
+            <FaArrowLeftLong />
+          </button>
 
           
           <form className="space-y-4">

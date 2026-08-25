@@ -46,6 +46,14 @@ function EditLecture() {
 
   const handleVideoChange = (event) => {
     const selectedFile = event.target.files?.[0] || null;
+
+    if (selectedFile && selectedFile.size > 100 * 1024 * 1024) {
+      toast.error("Video must be 100 MB or smaller. Please compress the video and try again.");
+      event.target.value = "";
+      setVideoFile(null);
+      return;
+    }
+
     setVideoFile(selectedFile);
   };
 
